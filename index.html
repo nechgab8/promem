@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ci vediamo a Zanardi</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: linear-gradient(#4a1530, #a63d4f);
+    background-attachment: fixed;
+    color: #fff1e6;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    text-align: center;
+  }
+  main { width: 100%; max-width: 760px; }
+  .cuore {
+    display: block;
+    width: 56px;
+    margin: 0 auto 20px;
+    fill: #ffb59e;
+    animation: battito 1s ease-in-out infinite;
+  }
+  @keyframes battito {
+    0%, 40%, 100% { transform: scale(1); }
+    20% { transform: scale(1.15); }
+  }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(2rem, 7vw, 3.5rem);
+    font-weight: 400;
+    line-height: 1.15;
+  }
+  .dettagli {
+    margin: 16px 0 40px;
+    font-size: clamp(1rem, 3.5vw, 1.25rem);
+  }
+  .timer {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .unita {
+    padding: 24px 4px;
+    border-radius: 16px;
+    background: #4a1530;
+  }
+  .numero {
+    display: block;
+    font-size: clamp(2rem, 10vw, 4.5rem);
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #ffb59e;
+  }
+  .etichetta {
+    display: block;
+    margin-top: 10px;
+    font-size: clamp(0.75rem, 2.5vw, 1rem);
+  }
+  .messaggio {
+    padding: 32px 24px;
+    border-radius: 16px;
+    background: #4a1530;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.2rem, 4.5vw, 1.75rem);
+    line-height: 1.5;
+    white-space: pre-line;
+    animation: comparsa 2s ease-out both;
+  }
+  @keyframes comparsa {
+    from { opacity: 0; transform: translateY(20px); }
+  }
+  .pioggia {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .pioggia span {
+    position: absolute;
+    top: -80px;
+    animation: caduta linear 3 both;
+  }
+  @keyframes caduta {
+    to { transform: translateY(calc(100vh + 160px)) rotate(50deg); }
+  }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .cuore, .messaggio { animation: none; }
+    .pioggia { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="pioggia" id="pioggia" aria-hidden="true"></div>
+<main>
+  <svg class="cuore" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 21C5 15 2 11.5 2 7.8 2 4.9 4.2 3 6.8 3 9 3 11 4.3 12 6.3 13 4.3 15 3 17.2 3 19.8 3 22 4.9 22 7.8 22 11.5 19 15 12 21z"/>
+  </svg>
+  <h1 id="titolo"></h1>
+  <p class="dettagli" id="dettagli"></p>
+  <div class="timer" id="timer" role="timer">
+    <div class="unita"><span class="numero" id="giorni">--</span><span class="etichetta">giorni</span></div>
+    <div class="unita"><span class="numero" id="ore">--</span><span class="etichetta">ore</span></div>
+    <div class="unita"><span class="numero" id="minuti">--</span><span class="etichetta">minuti</span></div>
+    <div class="unita"><span class="numero" id="secondi">--</span><span class="etichetta">secondi</span></div>
+  </div>
+  <p class="messaggio" id="messaggio" hidden></p>
+</main>
+
+<script>
+
+  const MESSAGGIO_SEGRETO = `Scrivi qui il tuo messaggio.
+Puoi anche andare a capo.`;
+
+  // true = la sorpresa parte dopo 5 secondi, per provarla
+  // false = la sorpresa parte l'11 gennaio alle 10:15
+  const PROVA = false;
+
+  const TITOLO = "Se mai te ne dovessi dimenticare, eccoti un promemoria";
+  const DETTAGLI = "Lunedì 11 gennaio, ore 10:15, ci aspettano due macchiati a Zanardi";
+  const TITOLO_FINALE = "È il momento!";
+
+  // ============================
+
+  // anno, mese (0 = gennaio), giorno, ore, minuti
+  const TRAGUARDO = PROVA
+    ? new Date(Date.now() + 5000)
+    : new Date(2027, 0, 11, 10, 15);
+
+  const el = id => document.getElementById(id);
+  const due = n => String(n).padStart(2, "0");
+
+  el("titolo").textContent = TITOLO;
+  el("dettagli").textContent = DETTAGLI;
+
+  let intervallo;
+
+  function pioggiaDiCuori() {
+    const colori = ["#ffb59e", "#ff7f8f", "#ffd9c7", "#e85d75"];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement("span");
+      c.textContent = "\u2665\uFE0E";
+      c.style.left = Math.random() * 100 + "%";
+      c.style.fontSize = 16 + Math.random() * 32 + "px";
+      c.style.color = colori[i % colori.length];
+      c.style.animationDuration = 4 + Math.random() * 4 + "s";
+      c.style.animationDelay = Math.random() * 5 + "s";
+      el("pioggia").appendChild(c);
+    }
+  }
+
+  function sorpresa() {
+    clearInterval(intervallo);
+    el("titolo").textContent = TITOLO_FINALE;
+    el("timer").hidden = true;
+    el("messaggio").textContent = MESSAGGIO_SEGRETO;
+    el("messaggio").hidden = false;
+    pioggiaDiCuori();
+  }
+
+  function aggiorna() {
+    const totale = Math.ceil((TRAGUARDO - Date.now()) / 1000);
+
+    if (totale <= 0) {
+      sorpresa();
+      return;
+    }
+
+    el("giorni").textContent = Math.floor(totale / 86400);
+    el("ore").textContent = due(Math.floor(totale / 3600) % 24);
+    el("minuti").textContent = due(Math.floor(totale / 60) % 60);
+    el("secondi").textContent = due(totale % 60);
+  }
+
+  intervallo = setInterval(aggiorna, 250);
+  aggiorna();
+</script>
+</body>
+</html>
